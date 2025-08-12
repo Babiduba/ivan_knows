@@ -1,0 +1,1 @@
+You are given descriptions of two images. Combine them into a single coherent description: {desc1} ; {desc2}

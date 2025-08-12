@@ -3,40 +3,32 @@ import os
 
 NODE_NAME = "Role selector"
 
-DEFAULT_JSON = os.path.join(os.path.dirname(__file__), "custom_prompts.json")
+# Get the directory of the current script
+current_dir = os.path.dirname(os.path.abspath(__file__))
 
-def _load_modes(path):
+# Construct the full path to the JSON file
+DEFAULT_JSON = os.path.join(current_dir, "custom_prompts.json")
+
+def _load_roles(path):
+    """Loads roles from a JSON file."""
     try:
         with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except Exception:
-        return {}
-
-    modes = {}
-    if isinstance(data, dict):
-        for k, v in data.items():
-            if isinstance(v, str):
-                modes[k] = v
-            else:
-                modes[k] = json.dumps(v, ensure_ascii=False)
-    elif isinstance(data, list):
-        for item in data:
-            if isinstance(item, dict) and "name" in item and "prompt" in item:
-                modes[item["name"]] = item["prompt"]
-            elif isinstance(item, str):
-                modes[item] = item
-    return modes
-
-SEEDED_MODES = _load_modes(DEFAULT_JSON)
-SEED_CHOICES = list(SEEDED_MODES.keys()) or ["(no modes found)"]
+            return list(json.load(f).keys())
+    except Exception as e:
+        print(f"Error loading roles from {path}: {e}")
+        return ["(no roles found)"]
 
 class RoleSelector:
-    @staticmethod
-    def INPUT_TYPES():
+    @classmethod
+    def INPUT_TYPES(cls):
+        """
+        Dynamically loads roles from the JSON file and creates a dropdown menu.
+        """
+        cls.roles = _load_roles(DEFAULT_JSON)
+        
         return {
             "required": {
-                "json_path": ("STRING", {"default": DEFAULT_JSON}),
-                "mode": ("STRING", {"default": SEED_CHOICES[0], "choices": SEED_CHOICES}),
+                "role": (cls.roles, ),
                 "manual_prompt": ("STRING", {"default": ""}),
                 "prefix": ("STRING", {"default": ""}),
                 "suffix": ("STRING", {"default": ""}),
@@ -48,32 +40,31 @@ class RoleSelector:
     FUNCTION = "run"
     CATEGORY = "ivan_knows"
 
-    def run(self, json_path, mode, manual_prompt, prefix, suffix):
+    def run(self, role, manual_prompt, prefix, suffix):
         prompt = None
 
         if manual_prompt and manual_prompt.strip():
             prompt = manual_prompt.strip()
         else:
             try:
-                if os.path.exists(json_path):
-                    modes = _load_modes(json_path)
-                else:
-                    modes = _load_modes(DEFAULT_JSON)
-                if mode in modes:
-                    prompt = modes[mode]
-                elif modes:
-                    first = next(iter(modes.keys()))
-                    prompt = modes[first]
+                with open(DEFAULT_JSON, "r", encoding="utf-8") as f:
+                    roles_data = json.load(f)
+                
+                prompt_path = roles_data.get(role)
+                if prompt_path:
+                    full_prompt_path = os.path.join(current_dir, prompt_path)
+                    with open(full_prompt_path, "r", encoding="utf-8") as f:
+                        prompt = f.read()
                 else:
                     prompt = ""
+
             except Exception as e:
-                prompt = f"ERROR reading JSON: {e}"
+                prompt = f"ERROR reading prompt file: {e}"
 
-        final = f"{prefix or ''}{prompt or ''}{suffix or ''}"
-        return (final,)
-    
+        final_prompt = f"{prefix or ''}{prompt or ''}{suffix or ''}"
+        return (final_prompt,)
 
-# This is the standard way to register the node with ComfyUI
+# Node registration
 NODE_CLASS_MAPPINGS = {
     "RoleSelector": RoleSelector
 }

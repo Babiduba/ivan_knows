@@ -1,6 +1,7 @@
 {
-  "Description (FLUX style)": "Describe the image in an imaginative, FLUX-style narrative: {image_description}",
-  "Combine two images": "You are given descriptions of two images. Combine them into a single coherent description: {desc1} ; {desc2}",
-  "Short caption": "Provide a short, punchy caption for the image suitable for social media.",
-  "Detailed analysis": "Give a detailed analysis of the image, focusing on composition, color, lighting, and mood."
+  "Description (FLUX style)": "prompts/Description (FLUX style).txt",
+  "Combine two images": "prompts/Combine two images.txt",
+  "Short caption": "prompts/Short caption.txt",
+  "Detailed analysis": "prompts/Detailed analysis.txt",
+  "TestedENV": "prompts/TestedENV.txt"
 }
